@@ -377,20 +377,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }, { passive: true });
     }
 });
-// Smooth scrolling for menubar links with Address Bar URL Hash updates
+// Smooth scrolling for menubar links with Clean URL updates (No '#' symbol)
 document.addEventListener('DOMContentLoaded', () => {
+    const slugMap = {
+        'about': 'about',
+        'domestic': 'domestic',
+        'international': 'international',
+        'services': 'services',
+        'reviews': 'reviews',
+        'faq': 'faq',
+        'enquiry': 'enquiry',
+        'hero': ''
+    };
+
     const scrollToTarget = (targetId, updateHistory = true) => {
         if (!targetId || targetId === 'hero') {
             window.scrollTo({
                 top: 0,
                 behavior: 'smooth'
             });
-            if (updateHistory) {
-                if (targetId === 'hero') {
-                    history.pushState(null, '', '#hero');
-                } else {
-                    history.pushState(null, '', window.location.pathname + window.location.search);
-                }
+            if (updateHistory && window.location.protocol.startsWith('http')) {
+                history.pushState(null, '', '/');
             }
             return;
         }
@@ -406,8 +413,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 behavior: 'smooth'
             });
 
-            if (updateHistory) {
-                history.pushState(null, '', '#' + targetId);
+            if (updateHistory && window.location.protocol.startsWith('http')) {
+                const slug = slugMap[targetId] !== undefined ? slugMap[targetId] : targetId;
+                const newUrl = slug ? '/' + slug : '/';
+                history.pushState(null, '', newUrl);
             }
         }
     };
@@ -418,9 +427,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const href = this.getAttribute('href');
             if (!href) return;
 
-            if (href === '#') {
+            if (href === '#' || href === '#hero') {
                 e.preventDefault();
-                scrollToTarget('', true);
+                scrollToTarget('hero', true);
                 return;
             }
 
@@ -435,20 +444,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Handle initial hash in URL address bar on page load (e.g. /#about, /#services)
-    if (window.location.hash) {
-        const initialHash = window.location.hash.substring(1);
-        if (initialHash) {
-            setTimeout(() => {
-                scrollToTarget(initialHash, false);
-            }, 150);
-        }
+    // Detect section on initial load from clean path (e.g. /about, /services) or legacy hash
+    const cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    const hash = window.location.hash.substring(1).toLowerCase();
+    const initialSection = cleanPath || hash;
+
+    if (initialSection && initialSection !== 'hero' && document.getElementById(initialSection)) {
+        setTimeout(() => {
+            scrollToTarget(initialSection, false);
+        }, 150);
     }
 
     // Handle browser back and forward navigation
     window.addEventListener('popstate', () => {
-        const hash = window.location.hash ? window.location.hash.substring(1) : '';
-        scrollToTarget(hash, false);
+        const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+        const hashTarget = window.location.hash ? window.location.hash.substring(1).toLowerCase() : '';
+        const target = path || hashTarget || 'hero';
+        scrollToTarget(target, false);
     });
 });
 
